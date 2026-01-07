@@ -510,7 +510,7 @@
                 pollingAttempts++;
                 if (pollingAttempts > MAX_POLLING_ATTEMPTS) { clearInterval(pollingInterval); return; }
                 try {
-                    const response = await fetch(`/${baseFolder}/verificar.php?id=${transactionToken}`);
+                    const response = await fetch(`/api/check-status?id=${transactionToken}`);
                     if (!response.ok) return;
                     const result = await response.json();
                     if (result.data.mangofy_data.data.payment_status === 'approved') {

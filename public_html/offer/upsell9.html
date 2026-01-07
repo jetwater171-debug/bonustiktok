@@ -354,7 +354,7 @@
             try {
                 const urlParams = new URLSearchParams(window.location.search);
                 const uId = urlParams.get("upsell") || "up9";
-                const req = await fetch(`/${baseFolder}/get-upsell-value.php?upsell=${uId}`);
+                const req = await fetch(`/api/get-upsell?upsell=${uId}`);
                 const res = await req.json();
                 if (res.success) {
                     currentUpsellVal = Math.round(res.value * 100);
@@ -386,24 +386,26 @@
                 const document = clientData?.document || "";
                 const email = clientData?.email || "";
                 const phone = clientData?.phone || "";
-                const formData = new FormData();
-                formData.append("priceInCents", currentUpsellVal);
-                formData.append("email", email);
-                formData.append("name", name);
-                formData.append("document", document);
-                formData.append("phone", phone);
-                const urlParams = new URLSearchParams(window.location.search);
-                const utmData = {
+                const payload = {
+                    priceInCents: currentUpsellVal,
+                    email: email,
+                    name: name,
+                    document: document,
+                    phone: phone,
                     utm_source: urlParams.get("utm_source") || localStorage.getItem("utm_source") || "",
                     utm_medium: urlParams.get("utm_medium") || localStorage.getItem("utm_medium") || "",
                     utm_campaign: urlParams.get("utm_campaign") || localStorage.getItem("utm_campaign") || "",
                     utm_content: urlParams.get("utm_content") || localStorage.getItem("utm_content") || "",
                     utm_term: urlParams.get("utm_term") || localStorage.getItem("utm_term") || "",
                     xcod: urlParams.get("xcod") || localStorage.getItem("xcod") || "",
-                    sck: urlParams.get("sck") || localStorage.getItem("sck") || "",
+                    sck: urlParams.get("sck") || localStorage.getItem("sck") || ""
                 };
-                Object.entries(utmData).forEach(([key, value]) => { formData.append(key, value); });
-                const response = await fetch(`/${baseFolder}/pagamento.php`, { method: "POST", body: formData });
+
+                const response = await fetch(`/api/create-transaction`, {
+                    method: "POST",
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
                 const responseData = await response.json();
                 if (responseData.success) {
                     if (upsellScreen) upsellScreen.style.display = "none";
@@ -423,7 +425,7 @@
                 pollingAttempts++;
                 if (pollingAttempts > MAX_POLLING_ATTEMPTS) { clearInterval(pollingInterval); return; }
                 try {
-                    const response = await fetch(`/${baseFolder}/verificar.php?id=${transactionToken}`);
+                    const response = await fetch(`/api/check-status?id=${transactionToken}`);
                     if (!response.ok) return;
                     const result = await response.json();
                     if (result.data.mangofy_data.data.payment_status === 'approved') {
